@@ -16,6 +16,7 @@
     "node": ">=18"
   },
   "scripts": {
+    "test": "node --test",
     "check": "node --check koi-aquarium.mjs && node koi-aquarium.mjs --help"
   },
   "keywords": [

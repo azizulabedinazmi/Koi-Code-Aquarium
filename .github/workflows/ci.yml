@@ -18,6 +18,8 @@ jobs:
           node-version: 20
       - name: Syntax check
         run: node --check koi-aquarium.mjs
+      - name: Unit tests
+        run: npm test
       - name: CLI smoke test
         run: |
           node koi-aquarium.mjs --version

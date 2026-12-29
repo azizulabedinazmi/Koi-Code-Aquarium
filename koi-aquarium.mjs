@@ -11,7 +11,8 @@
 // Needs Node 18+ and the git-koi command-line tool (see --help). No npm packages.
 
 import { readFile, writeFile, mkdir, mkdtemp, rm, readdir } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { dirname, extname, join, resolve, delimiter } from "node:path";
 import { tmpdir, homedir } from "node:os";
 import { execFileSync } from "node:child_process";
@@ -152,7 +153,7 @@ function runGitKoi(gitKoi, args, token) {
 }
 
 // ─── PNG → pixel grid ─────────────────────────────────────────────────────────────────────────
-function decodePng(buf) {
+export function decodePng(buf) {
   if (buf.readUInt32BE(0) !== 0x89504e47) throw new Error("not a PNG");
   let o = 8, width = 0, height = 0, depth = 0, type = 0, interlace = 0;
   const idat = [];
@@ -210,7 +211,7 @@ function pixelArt(png) {
 
 // Principal axis of the fish, pointing from tail to head. The tail end is the wide fan; the head
 // end is the narrow snout, so the end whose last stretch is wider across is the tail.
-function fishAxis(pixels) {
+export function fishAxis(pixels) {
   const n = pixels.length;
   const cx = pixels.reduce((s, p) => s + p.x, 0) / n, cy = pixels.reduce((s, p) => s + p.y, 0) / n;
   let sxx = 0, syy = 0, sxy = 0;
@@ -679,7 +680,12 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(`koi-code-aquarium: ${err.message}`);
-  process.exit(1);
-});
+// Older Node versions lack import.meta.main. The npm bin may be a symlink.
+const isMain = import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) &&
+  pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url);
+if (isMain) {
+  main().catch((err) => {
+    console.error(`koi-code-aquarium: ${err.message}`);
+    process.exit(1);
+  });
+}
